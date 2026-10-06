@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ScorePad — Sahadaki skoru telefonundan tut</title>
+<meta name="description" content="Basketbol, futbol, hentbol, voleybol, tenis ve masa tenisi için skor tablosu. Maçı kur, tek dokunuşla sayı ekle, periyotları takip et." />
+<meta name="theme-color" content="#080d16" />
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png" />
+<link rel="apple-touch-icon" href="apple-touch-icon.png" />
+<meta property="og:title" content="ScorePad — Sahadaki skoru telefonundan tut" />
+<meta property="og:description" content="6 spor, tek uygulama. Maçı kur, tek dokunuşla sayı ekle, periyotları takip et." />
+<meta property="og:type" content="website" />
+<meta property="og:image" content="uploads/Screenshot_20260817_215312_ScorePad.jpg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jaro:opsz@6..72&family=Space+Grotesk:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- tokens ---------- */
+  :root {
+    --bg: #080d16;
+    --panel: #0a1120;
+    --card: #0d1524;
+    --line: #1a2436;
+    --line-soft: #141d2d;
+    --line-mid: #1e2a40;
+    --line-strong: #22304a;
+    --text: #eaeef6;
+    --muted: #9aa7be;
+    --dim: #7c8aa5;
+    --dimmer: #6f7d95;
+    --blue: #2563eb;
+    --blue-400: #3b82f6;
+    --orange: #f97316;
+    --purple: #8b5cf6;
+    /* Jaro ships a single weight with an optical-size axis — headings only */
+    --display: 'Jaro', 'Space Grotesk', system-ui, sans-serif;
+    /* numerals stay on Space Grotesk: Jaro is too heavy at small data sizes */
+    --numeric: 'Space Grotesk', system-ui, sans-serif;
+    --gutter: 48px;
+  }
+
+  /* ---------- base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Manrope', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: #5b8cff; text-decoration: none; }
+  img { max-width: 100%; height: auto; }
+  /* Jaro has no bold cut — weight 400 avoids the browser synthesising one.
+     It also sets wider than Space Grotesk, so balance the line breaks. */
+  h1, h2, h3 {
+    font-family: var(--display); font-weight: 400;
+    letter-spacing: -0.01em; line-height: 1.12; text-wrap: balance;
+  }
+  :focus-visible { outline: 2px solid var(--blue-400); outline-offset: 3px; border-radius: 6px; }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding-inline: var(--gutter); }
+  section[id] { scroll-margin-top: 24px; }
+
+  @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+
+  /* ---------- header ---------- */
+  .site-header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 24px; padding-block: 22px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand__name { font-family: var(--display); font-weight: 400; font-size: 26px; letter-spacing: 0; }
+  .brand__tag { font-size: 13px; color: var(--dim); }
+  .nav { display: flex; align-items: center; gap: 28px; font-size: 14px; }
+  .nav a { color: var(--muted); }
+  .nav a:hover { color: var(--text); }
+  .nav__cta {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--blue); color: #fff; padding: 10px 18px;
+    border-radius: 10px; font-weight: 700;
+    transition: background .15s ease;
+  }
+  .nav__cta:hover { background: #1d4ed8; color: #fff; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    padding: 40px 0 96px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: 56px; align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 7px 14px; border: 1px solid var(--line-mid); border-radius: 999px;
+    font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 28px;
+  }
+  .eyebrow__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
+  .hero h1 {
+    font-size: clamp(40px, 7.2vw, 64px); line-height: 1.06; letter-spacing: -0.015em;
+    margin: 0 0 22px; text-wrap: balance;
+  }
+  .hero__lede {
+    font-size: 19px; line-height: 1.6; color: var(--muted);
+    margin: 0 0 36px; max-width: 33ch; text-wrap: pretty;
+  }
+  .hero__note { font-size: 13.5px; color: var(--dimmer); margin: 0; }
+
+  .stores { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 28px; }
+  .store {
+    display: flex; align-items: center; gap: 14px;
+    background: #101827; border: 1px solid var(--line-strong);
+    border-radius: 14px; padding: 13px 22px 13px 18px;
+    font: inherit; text-align: left; color: inherit;
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .store:hover:not(:disabled) { border-color: #3a4f75; transform: translateY(-2px); }
+  .store__label { display: flex; flex-direction: column; line-height: 1.25; }
+  .store__kicker { font-size: 11px; letter-spacing: 0.06em; color: var(--dim); text-transform: uppercase; }
+  .store__name { font-size: 17px; font-weight: 700; color: var(--text); }
+
+  /* stores not live yet — muted, non-interactive, but still legible */
+  .store:disabled { background: #0c1320; border-color: var(--line); cursor: not-allowed; }
+  .store:disabled svg { opacity: 0.45; }
+  .store:disabled .store__name { color: var(--muted); }
+  .store:disabled .store__kicker { color: var(--orange); }
+
+  .hero__visual { position: relative; display: flex; justify-content: center; }
+  .hero__glow {
+    position: absolute; width: 420px; height: 420px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(37,99,235,0.28), transparent 70%);
+    filter: blur(10px); pointer-events: none;
+  }
+  .hero__landscape {
+    position: absolute; bottom: 15px; left: 50%; transform: translateX(-72%);
+    width: 520px; max-width: 100%;
+    border: 8px solid var(--line); border-radius: 26px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.55); opacity: 0.85;
+  }
+  .hero__portrait {
+    position: relative; width: 320px;
+    border: 9px solid var(--line); border-radius: 44px; overflow: hidden;
+    box-shadow: 0 40px 90px rgba(0,0,0,0.6);
+    animation: floatY 7s ease-in-out infinite;
+  }
+  .hero__portrait img, .hero__landscape img { display: block; width: 100%; }
+
+  /* ---------- sports strip ---------- */
+  .sports { border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); background: var(--panel); }
+  .sports .wrap { padding-block: 34px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+  .sports__label {
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--dimmer); margin-right: 14px;
+  }
+  .chip { padding: 9px 18px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--panel); }
+
+  /* ---------- features ---------- */
+  .features { padding: 104px 0 40px; }
+  .features h2 { font-size: clamp(30px, 4.4vw, 40px); margin: 0 0 14px; }
+  .features__lede { font-size: 18px; color: var(--muted); margin: 0 0 56px; max-width: 56ch; }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(430px, 1fr)); gap: 28px; }
+  .feature {
+    background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+    padding: 40px; display: flex; flex-wrap: wrap; gap: 28px; align-items: center;
+  }
+  .feature__body { flex: 1 1 260px; }
+  .feature h3 { font-size: 26px; margin: 0 0 12px; }
+  .feature p { font-size: 15.5px; line-height: 1.6; color: var(--muted); margin: 0; }
+  .feature__shot { flex: 0 1 200px; border: 6px solid var(--line); border-radius: 26px; overflow: hidden; }
+  .feature__shot img { display: block; width: 100%; }
+  .step {
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 14px;
+  }
+  .step--orange { color: var(--orange); }
+  .step--blue { color: var(--blue-400); }
+  .step--purple { color: var(--purple); }
+
+  /* ---------- scoreboard panel ---------- */
+  .board { padding: 56px 0 104px; }
+  .board__panel {
+    background: linear-gradient(160deg, #0f1930, var(--panel));
+    border: 1px solid var(--line); border-radius: 28px;
+    padding: 48px 48px 0; overflow: hidden;
+  }
+  .board__head {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 24px; margin-bottom: 40px;
+  }
+  .board__head h2 { font-size: clamp(28px, 4.2vw, 38px); margin: 0 0 12px; }
+  .board__head p { font-size: 17px; line-height: 1.6; color: var(--muted); margin: 0; max-width: 52ch; }
+  .stats { display: flex; gap: 40px; }
+  .stat__value { font-family: var(--numeric); font-weight: 700; font-size: 34px; color: var(--text); }
+  .stat__label { font-size: 13px; color: var(--dim); }
+  .board__shot {
+    display: block; width: 100%;
+    border-radius: 18px 18px 0 0; border: 8px solid var(--line); border-bottom: none;
+    box-shadow: 0 -20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* ---------- premium ---------- */
+  .premium { background: var(--panel); border-top: 1px solid var(--line-soft); }
+  .premium .wrap {
+    padding-block: 104px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 64px; align-items: center;
+  }
+  .premium__shot-wrap { display: flex; justify-content: center; }
+  .premium__shot {
+    width: 300px; border: 9px solid var(--line); border-radius: 44px; overflow: hidden;
+    box-shadow: 0 40px 90px rgba(0,0,0,0.55);
+  }
+  .premium__shot img { display: block; width: 100%; }
+  .premium h2 { font-size: clamp(30px, 4.6vw, 42px); margin: 0 0 32px; }
+  .perks { display: grid; gap: 18px; margin-bottom: 38px; padding: 0; list-style: none; }
+  .perk { display: flex; gap: 14px; align-items: flex-start; }
+  .perk__tick { color: var(--blue-400); font-size: 18px; line-height: 1.4; }
+  .perk strong { font-size: 16.5px; }
+  .perk span span { display: block; font-size: 15px; color: var(--muted); }
+
+  .plans { display: flex; flex-wrap: wrap; gap: 16px; }
+  .plan { flex: 1 1 220px; background: var(--card); border: 1px solid var(--line-mid); border-radius: 18px; padding: 24px; }
+  .plan--best { position: relative; background: #101a2e; border: 1.5px solid var(--blue); }
+  .plan__badge {
+    position: absolute; top: -12px; left: 20px;
+    background: var(--blue); color: #fff; font-size: 11.5px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px;
+  }
+  .plan__name { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .plan__price { font-family: var(--numeric); font-weight: 700; font-size: 28px; }
+  .plan__period { font-size: 15px; color: var(--dim); }
+
+  /* ---------- closing cta ---------- */
+  .cta { padding-block: 104px; text-align: center; }
+  .cta h2 { font-size: clamp(34px, 6vw, 52px); letter-spacing: -0.015em; line-height: 1.08; margin: 0 0 18px; text-wrap: balance; }
+  .cta p { font-size: 18px; color: var(--muted); margin: 0 auto 40px; max-width: 46ch; }
+  .cta__row { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+  .btn {
+    display: flex; align-items: center; gap: 14px;
+    border-radius: 14px; padding: 14px 24px 14px 20px;
+    font-family: inherit; font-weight: 700; font-size: 17px; text-align: left;
+    transition: background .15s ease, transform .15s ease;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .btn--light { background: var(--text); color: #0a1120; }
+  .btn--light:hover:not(:disabled) { background: #fff; color: #0a1120; }
+  .btn--blue { background: var(--blue); color: #fff; }
+  .btn--blue:hover:not(:disabled) { background: #1d4ed8; color: #fff; }
+
+  /* disabled CTAs drop the solid fill so they no longer read as clickable */
+  .btn:disabled {
+    background: #0c1320; border: 1px solid var(--line);
+    color: var(--muted); cursor: not-allowed; padding: 13px 23px 13px 19px;
+  }
+  .btn:disabled svg { opacity: 0.45; }
+  .btn:disabled .btn__kicker { color: var(--orange); }
+  .btn__label { display: flex; flex-direction: column; line-height: 1.25; }
+  .btn__kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .btn--blue .btn__kicker { color: rgba(255, 255, 255, 0.72); }
+
+  /* ---------- footer ---------- */
+  .site-footer { border-top: 1px solid var(--line-soft); }
+  .site-footer .wrap {
+    padding-block: 34px; display: flex; flex-wrap: wrap; gap: 20px;
+    align-items: center; justify-content: space-between;
+    font-size: 13.5px; color: var(--dimmer);
+  }
+  .site-footer__brand { font-family: var(--display); font-weight: 400; font-size: 19px; color: var(--text); }
+  .footer-nav { display: flex; flex-wrap: wrap; gap: 26px; }
+  .footer-nav a { color: var(--dimmer); }
+  .footer-nav a:hover { color: var(--muted); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 1024px) {
+    :root { --gutter: 32px; }
+    .board__panel { padding: 40px 32px 0; }
+    .feature-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 760px) {
+    :root { --gutter: 20px; }
+    .brand__tag { display: none; }
+    /* keep the bar to one row: section links live in the page flow on small screens */
+    .nav a:not(.nav__cta) { display: none; }
+    .hero { grid-template-columns: 1fr; gap: 40px; padding: 24px 0 72px; }
+    .hero__visual { order: -1; align-items: center; }
+    .hero__glow { width: 300px; height: 300px; }
+    .hero__portrait { width: 232px; }
+    /* the offset landscape mockup would clip past the viewport edge here */
+    .hero__landscape { display: none; }
+    .hero__lede { font-size: 17px; }
+    .features { padding: 72px 0 24px; }
+    .features__lede { font-size: 16.5px; margin-bottom: 36px; }
+    .feature { padding: 28px; }
+    .feature__shot { flex: 0 1 160px; margin-inline: auto; }
+    .board { padding: 32px 0 72px; }
+    .board__panel { padding: 28px 20px 0; border-radius: 22px; }
+    .board__head p { font-size: 15.5px; }
+    .stats { gap: 28px; }
+    .premium .wrap { grid-template-columns: 1fr; gap: 48px; padding-block: 72px; }
+    .premium__shot { width: 240px; }
+    .cta { padding-block: 72px; }
+    .cta p { font-size: 16.5px; }
+    .btn, .store { padding: 12px 18px; font-size: 16px; }
+    .site-footer .wrap { justify-content: center; text-align: center; }
+    .footer-nav { justify-content: center; gap: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .hero__portrait { animation: none; }
+    .btn, .store { transition: none; }
+    .btn:hover, .store:hover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header wrap">
+  <div class="brand">
+    <span class="brand__name">ScorePad</span>
+    <span class="brand__tag">Skor. Basit. Şık.</span>
+  </div>
+  <nav class="nav">
+    <a href="#ozellikler">Özellikler</a>
+    <a href="#tablo">Skor tablosu</a>
+    <a href="#premium">Premium</a>
+    <a href="#indir" class="nav__cta">Ücretsiz indir</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div>
+      <div class="eyebrow"><span class="eyebrow__dot"></span>6 spor · tek uygulama</div>
+      <h1>Sahadaki skoru<br />telefonundan tut.</h1>
+      <p class="hero__lede">Basketbol, futbol, hentbol, voleybol, tenis ve masa tenisi. Maçı kur, tek dokunuşla sayı ekle, periyotları takip et. Kağıt kaleme veda et.</p>
+
+      <div id="indir" class="stores">
+        <button type="button" class="store" disabled>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="#eaeef6" aria-hidden="true"><path d="M16.37 1.43c0 1.14-.42 2.2-1.25 3.02-.99.99-2.06 1.56-3.22 1.47-.03-1.11.41-2.26 1.21-3.07.83-.85 2.22-1.48 3.26-1.42zM20.5 17.03c-.55 1.27-.82 1.83-1.53 2.95-.99 1.56-2.39 3.5-4.12 3.51-1.54.01-1.94-1-4.03-.99-2.09.01-2.53 1.01-4.07.99-1.73-.02-3.05-1.77-4.04-3.33-2.7-4.26-2.99-9.36-.72-12.07 1.03-1.24 2.65-2.02 4.18-2.02 1.95 0 3.18 1.07 4.79 1.07 1.56 0 2.51-1.07 4.77-1.07 1.36 0 2.8.74 3.83 2.02-3.35 1.84-2.81 6.62.99 8.94z"></path></svg>
+          <span class="store__label">
+            <span class="store__kicker">Pek yakında</span>
+            <span class="store__name">App Store</span>
+          </span>
+        </button>
+        <a class="store" href="https://play.google.com/store/apps/details?id=com.oditteknoloji.scorepad" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.9 1.6c-.3.3-.5.8-.5 1.4v18c0 .6.2 1.1.5 1.4l10.1-10.4L3.9 1.6z" fill="#00a0ff"></path><path d="M17.4 8.9 14 12l3.4 3.1 4-2.3c.7-.4.7-1.4 0-1.8l-4-2.1z" fill="#ffcf00"></path><path d="M3.9 1.6 14 12l3.4-3.1L5.4 1.9c-.5-.3-1.1-.4-1.5-.3z" fill="#00e07b"></path><path d="M3.9 22.4 14 12l3.4 3.1L5.4 22.1c-.5.3-1.1.4-1.5.3z" fill="#ff3a44"></path></svg>
+          <span class="store__label">
+            <span class="store__kicker">İndir</span>
+            <span class="store__name">Google Play</span>
+          </span>
+        </a>
+      </div>
+      <p class="hero__note">Ücretsiz kullan · Kayıt gerekmez · Reklamsız sürüm Premium'da</p>
+    </div>
+
+    <div class="hero__visual">
+      <div class="hero__glow"></div>
+      <div class="hero__landscape">
+        <img src="uploads/Screenshot_20260817_215312_ScorePad.jpg" width="2340" height="1080" alt="ScorePad yatay skor tablosu" />
+      </div>
+      <div class="hero__portrait">
+        <img src="uploads/Screenshot_20260817_215229_ScorePad.jpg" width="1080" height="2340" alt="ScorePad ana ekran" />
+      </div>
+    </div>
+  </section>
+
+  <section class="sports">
+    <div class="wrap">
+      <span class="sports__label">Desteklenen sporlar</span>
+      <span class="chip" style="background:#f97316">Basketbol</span>
+      <span class="chip" style="background:#10b981">Futbol</span>
+      <span class="chip" style="background:#3b82f6">Hentbol</span>
+      <span class="chip" style="background:#f0a020">Voleybol</span>
+      <span class="chip" style="background:#84cc16">Tenis</span>
+      <span class="chip" style="background:#ef4444">Masa Tenisi</span>
+    </div>
+  </section>
+
+  <section id="ozellikler" class="features wrap">
+    <h2>Maç başlar, sen sadece dokunursun</h2>
+    <p class="features__lede">Kurulumdan bitiş düdüğüne kadar tek akış. Takım adları, periyot sayısı ve hazır şablonlarla saniyeler içinde hazırsın.</p>
+
+    <div class="feature-grid">
+      <article class="feature">
+        <div class="feature__body">
+          <div class="step step--orange">01 · Kurulum</div>
+          <h3>Maçı 10 saniyede kur</h3>
+          <p>Ev sahibi ve deplasman adını yaz, periyot sayısını seç. Hızlı maç, standart ve turnuva şablonları hazır bekliyor.</p>
+        </div>
+        <div class="feature__shot">
+          <img src="uploads/Screenshot_20260817_215248_ScorePad.jpg" width="1080" height="2340" loading="lazy" alt="Maç kurulumu ekranı" />
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature__body">
+          <div class="step step--blue">02 · Skorlama</div>
+          <h3>+1, +2, +3 ve faul</h3>
+          <p>Her takım için büyük dokunma alanları. Yanlış bastıysan “Geri al”, periyot bittiyse “Sonraki” tek tuşta.</p>
+        </div>
+        <div class="feature__shot">
+          <img src="uploads/Screenshot_20260817_215305_ScorePad.jpg" width="1080" height="2340" loading="lazy" alt="Skor tablosu dikey görünüm" />
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tablo" class="board wrap">
+    <div class="board__panel">
+      <div class="board__head">
+        <div>
+          <div class="step step--blue">03 · Yatay mod</div>
+          <h2>Cihazı çevir, tribün skorbordu olsun</h2>
+          <p>Yatay görünümde skorlar salonun her yerinden okunacak kadar büyük. Periyot, fauller ve iki takımın kontrolleri aynı ekranda.</p>
+        </div>
+        <div class="stats">
+          <div>
+            <div class="stat__value">4</div>
+            <div class="stat__label">periyot desteği</div>
+          </div>
+          <div>
+            <div class="stat__value">0</div>
+            <div class="stat__label">kayıt / üyelik</div>
+          </div>
+        </div>
+      </div>
+      <img class="board__shot" src="uploads/Screenshot_20260817_215312_ScorePad.jpg" width="2340" height="1080" loading="lazy" alt="Yatay skor tablosu" />
+    </div>
+  </section>
+
+  <section id="premium" class="premium">
+    <div class="wrap">
+      <div class="premium__shot-wrap">
+        <div class="premium__shot">
+          <img src="uploads/Screenshot_20260817_215238_ScorePad.jpg" width="1080" height="2340" loading="lazy" alt="ScorePad Premium ekranı" />
+        </div>
+      </div>
+      <div>
+        <div class="step step--purple">ScorePad Premium</div>
+        <h2>Her şeyi aç. İstediğin zaman iptal et.</h2>
+        <ul class="perks">
+          <li class="perk">
+            <span class="perk__tick" aria-hidden="true">✓</span>
+            <span><strong>Reklamsız</strong><span>Maçı kesintisiz takip et.</span></span>
+          </li>
+          <li class="perk">
+            <span class="perk__tick" aria-hidden="true">✓</span>
+            <span><strong>Sınırsız maç geçmişi</strong><span>Geçmiş maçların ve sonuçların hep elinin altında.</span></span>
+          </li>
+          <li class="perk">
+            <span class="perk__tick" aria-hidden="true">✓</span>
+            <span><strong>Detaylı maç istatistikleri</strong><span>Performansı daha derin verilerle incele.</span></span>
+          </li>
+          <li class="perk">
+            <span class="perk__tick" aria-hidden="true">✓</span>
+            <span><strong>Cihazlar arası bulut senkronu</strong><span>Skor tablolarına her yerden ulaş.</span></span>
+          </li>
+        </ul>
+        <div class="plans">
+          <div class="plan plan--best">
+            <span class="plan__badge">En avantajlı</span>
+            <div class="plan__name">Yıllık</div>
+            <div class="plan__price">599,99 ₺<span class="plan__period"> /yıl</span></div>
+          </div>
+          <div class="plan">
+            <div class="plan__name">Aylık</div>
+            <div class="plan__price">59,99 ₺<span class="plan__period"> /ay</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta wrap">
+    <h2>Bir sonraki maçta hazır ol</h2>
+    <p>İndir, sporunu seç, maçı başlat. Antrenörler, hakemler ve salonu dolduran herkes için.</p>
+    <div class="cta__row">
+      <button type="button" class="btn btn--light" disabled>
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="#eaeef6" aria-hidden="true"><path d="M16.37 1.43c0 1.14-.42 2.2-1.25 3.02-.99.99-2.06 1.56-3.22 1.47-.03-1.11.41-2.26 1.21-3.07.83-.85 2.22-1.48 3.26-1.42zM20.5 17.03c-.55 1.27-.82 1.83-1.53 2.95-.99 1.56-2.39 3.5-4.12 3.51-1.54.01-1.94-1-4.03-.99-2.09.01-2.53 1.01-4.07.99-1.73-.02-3.05-1.77-4.04-3.33-2.7-4.26-2.99-9.36-.72-12.07 1.03-1.24 2.65-2.02 4.18-2.02 1.95 0 3.18 1.07 4.79 1.07 1.56 0 2.51-1.07 4.77-1.07 1.36 0 2.8.74 3.83 2.02-3.35 1.84-2.81 6.62.99 8.94z"></path></svg>
+        <span class="btn__label">
+          <span class="btn__kicker">Pek yakında</span>
+          <span>App Store</span>
+        </span>
+      </button>
+      <a class="btn btn--blue" href="https://play.google.com/store/apps/details?id=com.oditteknoloji.scorepad" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.9 1.6c-.3.3-.5.8-.5 1.4v18c0 .6.2 1.1.5 1.4l10.1-10.4L3.9 1.6z" fill="#00a0ff"></path><path d="M17.4 8.9 14 12l3.4 3.1 4-2.3c.7-.4.7-1.4 0-1.8l-4-2.1z" fill="#ffcf00"></path><path d="M3.9 1.6 14 12l3.4-3.1L5.4 1.9c-.5-.3-1.1-.4-1.5-.3z" fill="#00e07b"></path><path d="M3.9 22.4 14 12l3.4 3.1L5.4 22.1c-.5.3-1.1.4-1.5.3z" fill="#ff3a44"></path></svg>
+        <span class="btn__label">
+          <span class="btn__kicker">İndir</span>
+          <span>Google Play</span>
+        </span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span class="site-footer__brand">ScorePad</span>
+    <nav class="footer-nav">
+      <a href="#">Gizlilik</a>
+      <a href="#">Kullanım koşulları</a>
+      <a href="#">İletişim</a>
+    </nav>
+    <span>© 2026 ScorePad</span>
+  </div>
+</footer>
+
+</body>
+</html>
